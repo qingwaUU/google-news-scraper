@@ -1,0 +1,161 @@
+{
+  "name": "Google News Daily Monitor (Apify)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Google News Daily Monitor\nCalls the hosted Google News Scraper on Apify Store in **only-new monitor mode** and emails a digest of articles you have not seen yet — you only pay for new articles.\n\n**Setup (2 minutes)**\n1. Create an n8n *Header Auth* credential named **Apify API Token**:\n   - Name: `Authorization`\n   - Value: `Bearer apify_api_XXXXXXXX` (console.apify.com/account/integrations)\n2. Edit `searchQueries` / topic in the *Run Actor on Apify* node.\n3. Set your address in *Email digest* (requires an SMTP credential).\n\nActor: https://apify.com/commanding_hotdog/google-news-scraper\nNo API key, login or proxy needed on the Google News side — pure RSS under the hood. First run delivers the current backlog; every later run delivers only what is new.",
+        "height": 380,
+        "width": 380
+      },
+      "id": "note-gnews",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-320, -340]
+    },
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every Morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/commanding_hotdog~google-news-scraper/run-sync-get-dataset-items?clean=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"searchQueries\": [\"artificial intelligence\"],\n  \"maxItemsPerQuery\": 25,\n  \"timeFilter\": \"lastDay\",\n  \"language\": \"en-US\",\n  \"country\": \"US\",\n  \"onlyNew\": true,\n  \"stateStoreName\": \"gnews-monitor-state\"\n}",
+        "options": {
+          "timeout": 600000
+        }
+      },
+      "id": "run-actor",
+      "name": "Run Actor on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [260, 110],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "apify-token",
+          "name": "Apify API Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const items = $input.all().map(i => i.json);\nconst lines = items.map(it => `• ${it.title || '(untitled)'} — ${it.source || ''}\\n  ${it.link || ''}`);\nconst summary = `Google News digest — ${items.length} new article(s)\\n\\n` + lines.join('\\n');\nreturn [{ json: { summary, count: items.length } }];"
+      },
+      "id": "build-digest",
+      "name": "Build digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [520, 110]
+    },
+    {
+      "parameters": {
+        "fromEmail": "digest@example.com",
+        "toEmail": "you@example.com",
+        "subject": "={{ 'Google News digest — ' + $now.format('yyyy-MM-dd') }}",
+        "emailFormat": "text",
+        "text": "={{ $json.summary }}",
+        "options": {}
+      },
+      "id": "email-digest",
+      "name": "Email digest",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [780, 110],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_WITH_YOUR_SMTP",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Run Actor on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Morning": {
+      "main": [
+        [
+          {
+            "node": "Run Actor on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Actor on Apify": {
+      "main": [
+        [
+          {
+            "node": "Build digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build digest": {
+      "main": [
+        [
+          {
+            "node": "Email digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
