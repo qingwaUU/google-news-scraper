@@ -3,15 +3,63 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Google News Daily Monitor\nCalls the hosted Google News Scraper on Apify Store in **only-new monitor mode** and emails a digest of articles you have not seen yet — you only pay for new articles.\n\n**Setup (2 minutes)**\n1. Create an n8n *Header Auth* credential named **Apify API Token**:\n   - Name: `Authorization`\n   - Value: `Bearer apify_api_XXXXXXXX` (console.apify.com/account/integrations)\n2. Edit `searchQueries` / topic in the *Run Actor on Apify* node.\n3. Set your address in *Email digest* (requires an SMTP credential).\n\nActor: https://apify.com/commanding_hotdog/google-news-scraper\nNo API key, login or proxy needed on the Google News side — pure RSS under the hood. First run delivers the current backlog; every later run delivers only what is new.",
+        "content": "## Google News Daily Monitor (Apify)\nCalls the hosted **google-news-scraper** Actor on Apify and emails you a digest.\n\nEdit `searchQueries`, `timeFilter` and `maxItemsPerQuery` in the JSON body. `onlyNew: true` keeps a seen-state so you receive — and pay for — only new articles.\n\nActor: https://apify.com/commanding_hotdog/google-news-scraper",
         "height": 380,
         "width": 380
       },
-      "id": "note-gnews",
+      "id": "note-overview",
       "name": "Sticky Note",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-320, -340]
+      "position": [
+        -320,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Triggers\n`Manual Trigger` — fires once when you click *Execute workflow* (use it to test).\n\n`Schedule Trigger` — runs daily at 07:00 by default; change timing in the node's settings.",
+        "height": 160,
+        "width": 300
+      },
+      "id": "note-trigger",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        430
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Run Actor on Apify\nCalls the hosted **google-news-scraper** Actor (pay-per-event).\n\n**Credential needed:** n8n *Header Auth* named `Apify API Token`:\n- Name: `Authorization`\n- Value: `Bearer apify_api_XXXX` (console.apify.com → Integrations)\n\nEdit `searchQueries`, `timeFilter` and `maxItemsPerQuery` in the JSON body. `onlyNew: true` keeps a seen-state so you receive — and pay for — only new articles.",
+        "height": 250,
+        "width": 330
+      },
+      "id": "note-apify",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        260,
+        -190
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Email digest\nRequires an n8n *SMTP* credential.\n\nReplace `YOUR_EMAIL_HERE` with your address in both **From** and **To**.\n\nThis node is set to *continue on error*, so a mail failure never blocks the workflow.",
+        "height": 230,
+        "width": 330
+      },
+      "id": "note-email",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        780,
+        -190
+      ]
     },
     {
       "parameters": {},
@@ -19,7 +67,10 @@
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [0, 0]
+      "position": [
+        0,
+        0
+      ]
     },
     {
       "parameters": {
@@ -38,7 +89,10 @@
       "name": "Every Morning",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [0, 220]
+      "position": [
+        0,
+        220
+      ]
     },
     {
       "parameters": {
@@ -66,7 +120,10 @@
       "name": "Run Actor on Apify",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [260, 110],
+      "position": [
+        260,
+        110
+      ],
       "credentials": {
         "httpHeaderAuth": {
           "id": "apify-token",
@@ -83,12 +140,15 @@
       "name": "Build digest",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [520, 110]
+      "position": [
+        520,
+        110
+      ]
     },
     {
       "parameters": {
-        "fromEmail": "digest@example.com",
-        "toEmail": "you@example.com",
+        "fromEmail": "YOUR_EMAIL_HERE",
+        "toEmail": "YOUR_EMAIL_HERE",
         "subject": "={{ 'Google News digest — ' + $now.format('yyyy-MM-dd') }}",
         "emailFormat": "text",
         "text": "={{ $json.summary }}",
@@ -98,7 +158,10 @@
       "name": "Email digest",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [780, 110],
+      "position": [
+        780,
+        110
+      ],
       "onError": "continueRegularOutput",
       "credentials": {
         "smtp": {
